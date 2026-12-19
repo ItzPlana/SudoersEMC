@@ -168,8 +168,6 @@ public final class TierPricing {
                 // The debug stick and knowledge book have no economic meaning under any namespace; path-contains matching is more robust.
                 new TierRule(Type.PATH_CONTAINS, "debug_stick", 1.0D, null, true),
                 new TierRule(Type.PATH_CONTAINS, "knowledge_book", 1.0D, null, true),
-                // Spawn eggs have no survival obtainment path; pricing them would make mob spawning a resource source.
-                new TierRule(Type.PATH_CONTAINS, "spawn_egg", 1.0D, null, true),
                 // A growing amethyst cluster can only be obtained with Silk Touch and cannot circulate as a material.
                 new TierRule(Type.EXACT_ID, "minecraft:budding_amethyst", 1.0D, null, true)
         ));

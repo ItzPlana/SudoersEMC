@@ -115,11 +115,12 @@ class TierPricingTest {
         TierPricing pricing = TierPricing.defaults();
 
         assertEquals(Optional.of(0L), pricing.price(item("minecraft", "air")));
-        assertEquals(Optional.of(0L), pricing.price(item("minecraft", "pig_spawn_egg")));
         assertEquals(Optional.of(0L), pricing.price(item("minecraft", "debug_stick")));
         assertTrue(pricing.price(item("minecraft", "iron_ingot")).isEmpty(),
                 "默认规则不得排除正常可交易物品");
         assertTrue(pricing.price(item("minecraft", "diamond")).isEmpty());
+        assertTrue(pricing.price(item("minecraft", "pig_spawn_egg")).isEmpty(),
+                "0.2.1 起生物蛋不再被引擎默认排除，是否拦截改由 [safety] 配置自行决定");
     }
 
     @Test

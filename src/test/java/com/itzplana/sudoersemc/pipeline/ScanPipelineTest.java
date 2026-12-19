@@ -76,8 +76,8 @@ class ScanPipelineTest {
             new ResourceLocation("sudoersemc", "stone_with_nbt");
     private static final ResourceLocation STONE_ID =
             new ResourceLocation("minecraft", "stone");
-    private static final ResourceLocation SPAWN_EGG_ID =
-            new ResourceLocation("minecraft", "bedrock_spawn_egg");
+    private static final ResourceLocation EXCLUDED_ITEM_ID =
+            new ResourceLocation("minecraft", "debug_stick");
     private static final ResourceLocation BEDROCK_ID =
             new ResourceLocation("minecraft", "bedrock");
     private static final ResourceLocation ORE_ID =
@@ -1041,7 +1041,7 @@ class ScanPipelineTest {
     void excludedItemVariantIsNotPriced() {
         GeneratedEntryStore store = new GeneratedEntryStore(
                 tempDir.resolve("generated_variant_excluded.json"));
-        ItemKey excludedKey = ItemKey.of(SPAWN_EGG_ID, "{Damage:1}");
+        ItemKey excludedKey = ItemKey.of(EXCLUDED_ITEM_ID, "{Damage:1}");
         ItemSnapshot excluded = ItemSnapshot.of(
                 excludedKey, false, 0L, List.of(), Rarity.RARE);
 

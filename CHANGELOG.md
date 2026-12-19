@@ -3,6 +3,13 @@
 本文件记录 SudoersEMC 的发布变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循语义化版本。
 
+## 0.2.1
+
+### 修正
+
+- 移除了 `TierPricing` 默认规则表里硬编码的生物蛋排除项（`PATH_CONTAINS "spawn_egg"`，对所有命名空间生效）。这条规则完全独立于 0.2.0 关闭的 `[safety]` 创造专属物品保护，配置文件里没有任何开关能控制它，即使在 0.2.0 把 `protectCreativeOnlyItems`/`autoDetectCreativeOnlyItems` 默认改为 `false` 后，所有生物蛋仍会被这条写死的规则无条件拦截，扫描永远不会为其生成 EMC 值。现在生物蛋会正常进入标签/稀有度/兜底定价链；如果管理员仍想拦截特定生物蛋，可通过 `[safety] creativeItemExclusions` 或 `creativeItemSpecialValues` 显式配置。
+- 相应更新了 `TierPricingTest`、`FallbackPricingTest`、`ScanPipelineTest`、`Phase25ExternalBaselinePipelineTest` 中依赖该硬编码排除规则的测试用例，改用 `debug_stick` 作为示例排除物品，并新增断言验证生物蛋默认不再被引擎排除。
+
 ## 0.2.0
 
 ### 变更

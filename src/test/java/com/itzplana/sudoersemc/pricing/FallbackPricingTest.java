@@ -99,9 +99,9 @@ class FallbackPricingTest {
                 tagPricing(), RarityPricing.defaults(), TierPricing.defaults(),
                 new PricingSettings(true, false, true, true, 1L));
 
-        // Default rules mark spawn_egg as excluded; exclusion returns 0, so the chain should terminate rather than produce a 0 price
+        // Default rules mark debug_stick as excluded; exclusion returns 0, so the chain should terminate rather than produce a 0 price
         Optional<FallbackPricing.PricedValue> value = pricing.price(new FallbackPricing.PricingRequest(
-                item("pig_spawn_egg"), List.of(), Rarity.COMMON, 0L, 0L));
+                item("debug_stick"), List.of(), Rarity.COMMON, 0L, 0L));
 
         assertTrue(value.isEmpty(), "被排除的物品不应被定价");
     }
@@ -218,7 +218,7 @@ class FallbackPricingTest {
         FallbackPricing pricing = pricing(PricingSettings.defaults());
 
         Optional<FallbackPricing.PricedValue> value = pricing.price(new FallbackPricing.PricingRequest(
-                item("pig_spawn_egg"), List.of(), Rarity.COMMON, 0L, 0L));
+                item("debug_stick"), List.of(), Rarity.COMMON, 0L, 0L));
 
         assertTrue(value.isEmpty(), "默认配置下层级排除必须先于稀有度生效");
     }
@@ -228,7 +228,7 @@ class FallbackPricingTest {
         FallbackPricing pricing = pricing(PricingSettings.defaults());
 
         Optional<FallbackPricing.PricedValue> value = pricing.price(new FallbackPricing.PricingRequest(
-                item("pig_spawn_egg"), List.of("forge:ingots/iron"), Rarity.EPIC, 0L, 500L));
+                item("debug_stick"), List.of("forge:ingots/iron"), Rarity.EPIC, 0L, 500L));
 
         assertTrue(value.isEmpty(), "排除项必须先于外部基线、TAG 与 RARITY 生效");
     }
@@ -253,7 +253,7 @@ class FallbackPricingTest {
         FallbackPricing pricing = pricing(PricingSettings.defaults());
 
         Optional<FallbackPricing.PricedValue> value = pricing.price(new FallbackPricing.PricingRequest(
-                item("pig_spawn_egg"), List.of("forge:ingots/iron"), Rarity.EPIC, 0L, 0L));
+                item("debug_stick"), List.of("forge:ingots/iron"), Rarity.EPIC, 0L, 0L));
 
         assertTrue(value.isEmpty(), "排除项必须先于 TAG 与 RARITY 生效");
     }

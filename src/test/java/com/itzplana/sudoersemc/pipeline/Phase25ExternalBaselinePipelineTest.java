@@ -49,8 +49,8 @@ class Phase25ExternalBaselinePipelineTest {
     private static final ItemKey STONE = ItemKey.of(STONE_ID);
     private static final ResourceLocation INGOT_ID = new ResourceLocation("sudoersemc", "test_ingot");
     private static final ItemKey INGOT = ItemKey.of(INGOT_ID);
-    private static final ItemKey SPAWN_EGG =
-            ItemKey.of(new ResourceLocation("minecraft", "pig_spawn_egg"));
+    private static final ItemKey EXCLUDED_ITEM =
+            ItemKey.of(new ResourceLocation("minecraft", "debug_stick"));
 
     static {
         SharedConstants.tryDetectVersion();
@@ -98,7 +98,7 @@ class Phase25ExternalBaselinePipelineTest {
         FallbackPricing pricing = pricing();
 
         assertTrue(pricing.price(new FallbackPricing.PricingRequest(
-                SPAWN_EGG, List.of(), Rarity.COMMON, 0L, 500L)).isEmpty(),
+                EXCLUDED_ITEM, List.of(), Rarity.COMMON, 0L, 500L)).isEmpty(),
                 "外部基线不得绕过排除规则");
     }
 
