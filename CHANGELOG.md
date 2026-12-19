@@ -3,6 +3,13 @@
 本文件记录 SudoersEMC 的发布变更。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循语义化版本。
 
+## 0.2.0
+
+### 变更
+
+- `[safety]` 创造专属物品保护默认改为关闭，不再自带内置规则：`protectCreativeOnlyItems`、`autoDetectCreativeOnlyItems` 默认值从 `true` 改为 `false`，`creativeOnlyItemPatterns` 的默认值从内置的原版命令/结构类正则改为空列表。实测发现很多重度魔改整合包中看似"创造专属"的物品其实存在合法的生存获取途径，生物蛋尤为典型，继续默认拦截会误伤正常游玩；管理员如需这套保护，现在必须显式开启总开关并自行配置排除项、命名空间或正则（可通过 `CreativeItemProtection.defaultAutoDetectPatterns()` 取回旧的原版正则）。
+- 仅影响新生成的配置文件；已存在的 `config/sudoersemc-common.toml` 不受影响，其中已写入的值（包括旧版默认值 `true`）继续按原样读取。
+
 ## 0.1.0（未发布）
 
 ### 新增

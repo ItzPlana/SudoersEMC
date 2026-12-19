@@ -22,7 +22,7 @@ SudoersEMC 是一个 Minecraft Forge 1.20.1 模组。它扫描服务器上已注
 | **默认不覆盖手动值** | `config/ProjectE/custom_emc.json` 默认只读，注入阶段也会跳过手动值。仅当 `overflow.overwriteScope = entire_custom_emc` 与 `overflow.allowProjectEFileRewrite = true` 双开关同时开启时，才会对该文件中严格超过阈值的条目做受控改写（先备份、原子替换、保留未知字段）。                                                                                                                                                                                                                                                                                                                  |
 | **归属可追踪**       | 每个生成值都记录来源（配方 / 标签 / 稀有度 / 层级 / 兜底）、配方 ID、归属、NBT 变体哈希（如有）与时间戳。                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | **计算可解释**       | SudoersEMC 已生成的无 NBT 变体普通条目可用 `/sudoemc explain <item>` 查看来源、配方、归属与最多 5 条备选成本（同一轮求解中其它有效配方的成本）；带 NBT 变体的条目暂不支持，ProjectE 原生值与手动值只在没有生成记录时单独提示。                                                                                                                                                                                                                                                                                                                                                         |
-| **安全优先**         | 生成候选值的大幅降价会在非干跑模式下写入 `config/sudoersemc/quarantined_drops.json` 等待审批；`/sudoemc approve` 默认把隔离值写入生成存储（来源 `APPROVED`、`owned=true`）并尽力触发 ProjectE 重映射，`[safety] approveAppliesImmediately=false` 时退化为只标记审批状态的审计模式；手动值、排除项、低于 `fallback.minEmc`、非法值与存储不可用一律拒绝（失败即关闭）。超出上限的生成候选值会被重置到受控区间；创造专属物品保护默认开启，排除项、固定值、命名空间与降价豁免均可配置，自动识别默认只覆盖原版命令/结构类物品；检测到自有条目被外部或手动值修改时会释放所有权并保留外部值。 |
+| **安全优先**         | 生成候选值的大幅降价会在非干跑模式下写入 `config/sudoersemc/quarantined_drops.json` 等待审批；`/sudoemc approve` 默认把隔离值写入生成存储（来源 `APPROVED`、`owned=true`）并尽力触发 ProjectE 重映射，`[safety] approveAppliesImmediately=false` 时退化为只标记审批状态的审计模式；手动值、排除项、低于 `fallback.minEmc`、非法值与存储不可用一律拒绝（失败即关闭）。超出上限的生成候选值会被重置到受控区间；创造专属物品保护**默认关闭且不自带任何内置规则**（实测发现很多重度魔改整合包中看似"创造专属"的物品其实存在合法的生存获取途径，生物蛋尤为典型），排除项、固定值、命名空间、正则模式与降价豁免均需管理员显式配置后才会生效；检测到自有条目被外部或手动值修改时会释放所有权并保留外部值。 |
 | **分片扫描**         | 扫描由真实分片状态机驱动：采集按 `performance.itemsPerTick` / `adaptiveBatchSizing` 跨游戏刻分批推进，纯求解默认提交到守护线程 `sudoersemc-solver`（`[performance] solveOffThread=true`），应用与持久化仍在服务器线程；`solveOffThread=false` 时回退为同一游戏刻求解。取消令牌可在批次边界与 `Future.cancel(true)` 中被观察到，取消/失败时会写出部分诊断报告；停服或重开服会重置调度器，避免旧 `SOLVING` 状态导致永久 `DEFER`。                                                                                                                                                        |
 | **可选依赖**         | 未安装 ProjectE 时模组正常加载，仍会扫描并持久化生成值，但不会向 ProjectE 注入 EMC。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
@@ -180,16 +180,14 @@ minEmc = 1
 [safety]
 largeDropProtection = true
 maxAllowedDropRatio = 0.5
-protectCreativeOnlyItems = true
+protectCreativeOnlyItems = false     # 默认关闭；需要时请自行开启并配置下方规则
 creativeItemExclusions = []          # 已接线；默认空列表
 creativeItemSpecialValues = []       # 已接线；格式 namespace:path=正整数；默认空列表
 creativeNamespaces = []              # 已接线；默认空列表
 dropProtectionExemptNamespaces = []  # 按命名空间豁免大幅降价隔离（路径忽略）
 dropProtectionExemptItems = []       # 按 namespace:path 精确豁免
-autoDetectCreativeOnlyItems = true   # 启用已知创造专属物品自动识别
-creativeOnlyItemPatterns = [         # 默认仅匹配原版命令/结构类物品
-  "^minecraft:(barrier|chain_command_block|command_block|command_block_minecart|debug_stick|jigsaw|knowledge_book|light|repeating_command_block|structure_block|structure_void)$"
-]
+autoDetectCreativeOnlyItems = false  # 默认关闭；本模组不自带任何自动识别规则
+creativeOnlyItemPatterns = []        # 默认空列表；若开启自动识别，请自行填入模式
 autoDetectCreativeOnlyNamespaces = [] # 默认空，避免误伤普通模组物品
 preserveExternallyModifiedValues = true # 外部/手动值修改时释放所有权并保留外部值
 approveAppliesImmediately = true   # false = 仅标记批准，不写 EMC
@@ -218,7 +216,7 @@ generateReports = true
 
 `[recipe]` 相关键：`scanContainerRemainders`（默认 `true`）在扫描合成配方时读取容器返还；`creditContainerRemainders`（默认 `true`）在评估成本时按返还容器的已知 EMC 抵扣，避免桶/瓶等被重复计价；`priceSecondaryOutputs`（默认 `false`）开启后，多输出配方按全部产出的总单位拆分净成本，所有产出获得同一单位值，关闭时整份净成本只归主输出。
 
-`[safety]` 相关键：`dropProtectionExemptNamespaces` / `dropProtectionExemptItems` 分别按命名空间和精确物品 ID 跳过大幅降价隔离（非法条目跳过并汇总警告）；`autoDetectCreativeOnlyItems`（默认 `true`）启用自动识别，`creativeOnlyItemPatterns` 默认只匹配原版命令/结构类物品，`autoDetectCreativeOnlyNamespaces` 默认空，自动识别不会隐式影响普通模组物品；显式排除、固定值与 `creativeNamespaces` 规则保持原有语义。`preserveExternallyModifiedValues`（默认 `true`）在应用前检测自有条目被外部/ProjectE 手动值修改，命中后释放所有权并保留外部值，阻止本轮自动值覆盖。真实模组创造物品仍需显式配置。
+`[safety]` 相关键：`dropProtectionExemptNamespaces` / `dropProtectionExemptItems` 分别按命名空间和精确物品 ID 跳过大幅降价隔离（非法条目跳过并汇总警告）；`protectCreativeOnlyItems`（默认 `false`）是创造专属物品保护的总开关，默认关闭——实测发现很多重度魔改整合包中看似"创造专属"的物品其实存在合法的生存获取途径（生物蛋尤为典型），因此本模组不再默认启用这套保护；`autoDetectCreativeOnlyItems`（默认 `false`）启用自动识别，`creativeOnlyItemPatterns` 默认空列表（不再自带原版正则，可通过 `CreativeItemProtection.defaultAutoDetectPatterns()` 取回旧的原版命令/结构类正则，或自行填写），`autoDetectCreativeOnlyNamespaces` 默认空，自动识别不会隐式影响普通模组物品；显式排除、固定值与 `creativeNamespaces` 规则保持原有语义，但都需要管理员显式配置后才会生效。`preserveExternallyModifiedValues`（默认 `true`）在应用前检测自有条目被外部/ProjectE 手动值修改，命中后释放所有权并保留外部值，阻止本轮自动值覆盖。真实模组创造物品仍需显式配置。
 根级 `schemaVersion` 默认 `1`（旧版），当前构建支持 `2`，请勿手动修改；模块会在 Forge 解析前把旧文件迁移到当前版本并备份原文件。`fallback.useProjectEIntegrationBaselines`（默认 `true`）已实际生效：仅当 ProjectE-Integration 已安装且 ProjectE 提供器可用时，读取 `pe_custom_conversions` 数据包中的 `values.before` 作为外部基线，否则返回空基线。`diagnostic.debugLogging`（默认 `false`）已实际生效：开启后按类别输出调试日志，每类别每秒最多 20 条，被抑制条目在扫描结束时汇总；关闭时高频路径只做一次轻量读取。
 
 `[safety] approveAppliesImmediately`（默认 `true`）控制 `/sudoemc approve` 是否在批准后立即把隔离值写入生成存储；设为 `false` 时退化为审计模式，只标记审批状态，不写 EMC、不触发重映射。`[performance] solveOffThread`（默认 `true`）把纯求解提交到守护线程 `sudoersemc-solver`；设为 `false` 时在服务器线程同步求解，行为与旧版一致。`performance.itemsPerTick` 与 `performance.adaptiveBatchSizing` 真正控制采集批次：前者是每游戏刻的基础预算（自适应上限为 8 倍），后者按上一批耗时扩容、缩容或保持。
@@ -304,8 +302,9 @@ ProjectE 原生值与 `custom_emc.json` 中的手动值不会进入这条候选�
 | `nbt.maxNbtVariantsPerItem`                                                          | `100`               | 每个物品最多保留的 NBT 变体数；实际还受硬上限 `1000` 限制                                     |
 | `safety.creativeItemExclusions` / `creativeItemSpecialValues` / `creativeNamespaces` | 空列表              | 排除项与命名空间默认为空、无固定值；非法条目会被跳过并汇总警告                                |
 | `safety.dropProtectionExemptNamespaces` / `dropProtectionExemptItems`                | 空列表              | 按命名空间/精确物品 ID 豁免大幅降价隔离；非法条目跳过并汇总警告                               |
-| `safety.autoDetectCreativeOnlyItems`                                                 | `true`              | 启用已知创造专属物品自动识别                                                                  |
-| `safety.creativeOnlyItemPatterns`                                                    | 原版命令/结构类正则 | 默认只匹配 `minecraft:barrier`、`command_block`、`structure_block` 等原版物品                 |
+| `safety.protectCreativeOnlyItems`                                                    | `false`             | 创造专属物品保护总开关；默认关闭，需自行开启并配置                                              |
+| `safety.autoDetectCreativeOnlyItems`                                                 | `false`             | 已知创造专属物品自动识别；默认关闭，本模组不自带任何内置规则                                      |
+| `safety.creativeOnlyItemPatterns`                                                    | 空列表              | 默认空列表（不自带原版正则）；可自行填写，或用 `CreativeItemProtection.defaultAutoDetectPatterns()` 取回旧正则 |
 | `safety.autoDetectCreativeOnlyNamespaces`                                            | 空列表              | 默认空，避免误伤普通模组物品                                                                  |
 | `safety.preserveExternallyModifiedValues`                                            | `true`              | 外部/ProjectE 手动值修改时释放所有权并保留外部值                                              |
 | `safety.approveAppliesImmediately`                                                   | `true`              | `/sudoemc approve` 默认立即应用隔离值；false 仅标记审批状态，不写 EMC                         |
@@ -375,7 +374,7 @@ Forge 1.20.1 没有公开的「解析前」配置钩子。模组在 `SudoersemcC
 
 1. **查询** — 通过 `IEMCProxy` 判断物品是否已有 EMC；已有值（SudoersEMC 自有条目除外）会被视为已定价。
 2. **计算** — 从配方、标签、稀有度、层级与兜底规则推导候选值；标签与稀有度取自实际物品快照（`getTags()` / `getRarity()`）。同一物品有多个配方时，按多轮求解（含循环检测）取最低的有效确定性成本，成本相同时按 `[recipe] selectionStrategy` 取舍；`RecipeSolver` 使用有界 LRU 评估缓存并在配方循环中检查取消令牌。`RecipeScanner` 区分有序/无序合成并按实际宽 × 高支持非 3x3，容器返还写入配方快照；`StandardRecipeEvaluator` 在 `recipe.creditContainerRemainders` 开启时抵扣返还容器价值，并在 `recipe.priceSecondaryOutputs` 开启时按全部产出的总单位拆分净成本。配方输出中观测到的 NBT 会生成带 `variantHash` 的变体快照并进入同一求解流程；空 NBT 与仅含默认 `{Damage:0}` 的标签按普通物品处理。兜底链可在标签/稀有度定价之前使用 ProjectE-Integration 外部基线或第三方 NBT 解析器的 `EXTERNAL_BASELINE` 候选，并同样先经过排除、手动值、最小 EMC 与溢出阈值检查。原版配方不产生 NBT 输出，真实环境未验证。求解只读取不可变快照，默认在守护线程 `sudoersemc-solver` 执行纯计算（`solveOffThread=true`），采集、应用与持久化仍在服务器线程；`solveOffThread=false` 时回退为服务器线程同步求解。
-3. **安全** — 对生成候选值应用降价保护（超过阈值的降价写入隔离记录并等待审批，支持按命名空间/物品豁免）、创造专属物品保护（支持显式配置与自动识别，自动识别默认只匹配原版命令/结构类物品）与溢出保护；应用前检测自有条目是否被外部或 ProjectE 手动值修改，命中则释放所有权并保留外部值，阻止本轮覆盖；双开关开启时另做 `custom_emc.json` 的受控文件改写。
+3. **安全** — 对生成候选值应用降价保护（超过阈值的降价写入隔离记录并等待审批，支持按命名空间/物品豁免）、创造专属物品保护（默认关闭且不自带任何内置规则，管理员需显式开启并配置自己的排除项/识别规则后才会生效）与溢出保护；应用前检测自有条目是否被外部或 ProjectE 手动值修改，命中则释放所有权并保留外部值，阻止本轮覆盖；双开关开启时另做 `custom_emc.json` 的受控文件改写。
 4. **持久化** — 把结果写入 `generated_entries.json`，并标记归属（`owned=true`）；后续扫描会先清空自有条目再重新求解，并清理不再参与定价的陈旧自有条目，使配方或标签变化能够反映到生成值上。检测到外部修改的条目会以 `owned=false` 保留外部值，本轮不再覆盖。取消的扫描不会更新 `scan_state.json` 指纹，并跳过陈旧条目清理与 `custom_emc.json` 改写。
 5. **写入** — 通过 ProjectE 官方的 `@EMCMapper(priority = -1000)` 扩展点，在 ProjectE 重算 EMC 时以 `setValueBefore` 注入自有条目；手动值会被跳过。
 6. **重算** — 在服务器线程触发一次资源重载，ProjectE 随即重建 EMC 映射。

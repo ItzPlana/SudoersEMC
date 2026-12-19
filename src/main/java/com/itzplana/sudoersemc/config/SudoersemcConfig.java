@@ -228,8 +228,13 @@ public final class SudoersemcConfig {
                 .defineListAllowEmpty("dropProtectionExemptItems", List.of(),
                         entry -> entry instanceof String);
         SAFETY_PROTECT_CREATIVE_ONLY_ITEMS = BUILDER.comment(
-                        "Do not generate survival-obtainable values for creative-only items.")
-                .define("protectCreativeOnlyItems", true);
+                        "Do not generate survival-obtainable values for creative-only items.",
+                        "Disabled by default: heavily modified modpacks often expose legitimate",
+                        "survival paths (including spawn eggs) for items that look creative-only,",
+                        "so this mod ships no built-in abuse-prevention ruleset. Administrators who",
+                        "want this protection must opt in explicitly and configure the exclusions,",
+                        "namespaces and/or patterns below for their own modpack.")
+                .define("protectCreativeOnlyItems", false);
         SAFETY_CREATIVE_ITEM_EXCLUSIONS = BUILDER.comment(
                         "Exact item ids that must never be auto-priced (format: namespace:path).")
                 .defineListAllowEmpty("creativeItemExclusions", List.of(),
@@ -243,14 +248,24 @@ public final class SudoersemcConfig {
                 .defineListAllowEmpty("creativeNamespaces", List.of(),
                         entry -> entry instanceof String);
         SAFETY_AUTO_DETECT_CREATIVE_ONLY_ITEMS = BUILDER.comment(
-                        "Conservatively detect known creative-only items in addition to explicit rules.",
-                        "Only the configured regex patterns and namespaces below are auto-detected.")
-                .define("autoDetectCreativeOnlyItems", true);
+                        "Detect known creative-only items in addition to explicit rules.",
+                        "Disabled by default and ships with no built-in patterns (see",
+                        "creativeOnlyItemPatterns below): real-world modpacks frequently provide",
+                        "legitimate survival access to items that merely look creative-only, so",
+                        "auto-detection must be deliberately configured per modpack rather than",
+                        "assumed safe out of the box. Only the regex patterns and namespaces",
+                        "explicitly configured below are ever auto-detected.")
+                .define("autoDetectCreativeOnlyItems", false);
         SAFETY_CREATIVE_ONLY_ITEM_PATTERNS = BUILDER.comment(
                         "Regex patterns matched against the full namespace:path item id.",
-                        "Defaults cover vanilla command/structure-only items; invalid patterns are skipped.")
+                        "Empty by default: this mod no longer ships a built-in \"creative-only\"",
+                        "pattern list, since many heavily modified modpacks grant legitimate",
+                        "survival access to items that would otherwise match such defaults.",
+                        "Administrators can opt back in to the previous vanilla command/structure",
+                        "pattern via CreativeItemProtection.defaultAutoDetectPatterns(), or supply",
+                        "their own patterns; invalid patterns are skipped.")
                 .defineListAllowEmpty("creativeOnlyItemPatterns",
-                        CreativeItemProtection.DEFAULT_AUTO_DETECT_PATTERNS,
+                        List.of(),
                         entry -> entry instanceof String);
         SAFETY_AUTO_DETECT_CREATIVE_ONLY_NAMESPACES = BUILDER.comment(
                         "Namespaces whose items are automatically treated as creative-only.",
